@@ -1,4 +1,20 @@
 let fileContent = ""
+let lines = []
+
+window.addEventListener("load", () => {
+    const savedData = localStorage.getItem("fileData")
+    if (savedData) {
+        const parsed = JSON.parse(savedData)
+        fileContent = parsed.fileContent || ""
+        lines = parsed.lines || []
+        if (fileContent && lines.length > 0) {
+            renderPreview("", true)
+            document.querySelector(".preview").classList.remove("display-none")
+            document.getElementById("insert-text").classList.remove("display-none")
+            document.getElementById("break-options").classList.remove("display-none")
+        }
+    }
+})
 
 window.addEventListener("message", async event => {
     if (!event?.data) return
@@ -49,28 +65,30 @@ document.getElementById("break-tag").addEventListener("input", () => {
     renderPreview(document.getElementById("break-tag").value.trim())
 })
 
-function renderPreview(tagInput) {
-    if (!fileContent) return
+function renderPreview(tagInput, fromStorage = false) {
     const previewElement = document.querySelector(".preview")
 
-    let regexParts = ["\\r?\\n"]
-    if (tagInput) {
-        const tags = tagInput.split(",").map(t => t.trim()).filter(Boolean)
-        tags.forEach(t => regexParts.push(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    if (!fromStorage) {
+        if (!fileContent) return
+        let regexParts = ["\\r?\\n"]
+        if (tagInput) {
+            const tags = tagInput.split(",").map(t => t.trim()).filter(Boolean)
+            tags.forEach(t => regexParts.push(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+        }
+        const regex = new RegExp(regexParts.join("|"), "g")
+        lines = fileContent.split(regex).map(line => line.trim()).filter(line => line !== "")
     }
-
-    const regex = new RegExp(regexParts.join("|"), "g")
-    const lines = fileContent.split(regex).map(line => line.trim()).filter(line => line !== "")
 
     const formatted = lines.map((line, i) => {
         const safeLine = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-        return `<div class="preview-line" data-line="${i+1}">
+        return `<div class="preview-line" data-line="${i}">
                     <span class="line-number">${i + 1}</span>
                     <span class="line-content">${safeLine}</span>
                 </div>`
     }).join("")
 
     previewElement.innerHTML = formatted
+    localStorage.setItem("fileData", JSON.stringify({ fileContent, lines }))
 
     document.querySelectorAll(".preview-line").forEach((div) => {
         div.addEventListener("click", () => {
@@ -92,5 +110,8 @@ function renderPreview(tagInput) {
             lineIndex: lineIndex,
             text: lineText
         }, "*")
+
+        lines.splice(Number(selectedDiv.dataset.line), 1)
+        renderPreview("", true)
     })
 }
