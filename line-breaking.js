@@ -98,10 +98,10 @@ function renderPreview(tagInput, fromStorage = false) {
     })
 
     document.getElementById("insert-text").addEventListener("click", () => {
-        const selected = document.querySelector(".preview-line.selected .line-content")
+        const selected = document.querySelector(".preview-line.selected")
         if (!selected) return
 
-        const lineText = selected.textContent
+        const lineText = selected.querySelector(".line-content").textContent
         const lineIndex = Number(document.getElementById("insert-text").dataset.lineId)
         if (isNaN(lineIndex)) return
 
@@ -111,7 +111,7 @@ function renderPreview(tagInput, fromStorage = false) {
             text: lineText
         }, "*")
 
-        lines.splice(Number(selectedDiv.dataset.line), 1)
+        lines.splice(Number(selected.dataset.line), 1)
         renderPreview("", true)
     })
 }
